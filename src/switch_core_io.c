@@ -1161,8 +1161,9 @@ SWITCH_DECLARE(switch_status_t) switch_core_session_send_dtmf_string(switch_core
 
 	switch_core_session_get_write_impl(session, &write_impl);
 
-	if (write_impl.actual_samples_per_second >= 1000) {
-		rate_mult = (write_impl.actual_samples_per_second / 1000);
+	/* RFC 2833 durations count the RTP clock, which differs from the codec rate for G.722 and the 8/16 kHz Opus variants */
+	if (write_impl.samples_per_second >= 1000) {
+		rate_mult = (write_impl.samples_per_second / 1000);
 	} 
 
 	for (i = 0; i < argc; i++) {
