@@ -757,10 +757,11 @@ SWITCH_DECLARE(switch_status_t) switch_ivr_record_file_event(switch_core_session
 		if (asis) {
 			switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_WARNING, "Can't detect silence on a native recording.\n");
 		} else {
+			/* seconds to frames; samples_per_packet counts the RTP clock, not fh->samplerate */
 			if (fh->silence_hits) {
-				fh->silence_hits = fh->samplerate * fh->silence_hits / read_impl.samples_per_packet;
+				fh->silence_hits = fh->silence_hits * 1000000 / read_impl.microseconds_per_packet;
 			} else {
-				fh->silence_hits = fh->samplerate * 3 / read_impl.samples_per_packet;
+				fh->silence_hits = 3 * 1000000 / read_impl.microseconds_per_packet;
 			}
 			org_silence_hits = fh->silence_hits;
 		}

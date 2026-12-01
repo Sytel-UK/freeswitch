@@ -1487,7 +1487,8 @@ SWITCH_MODULE_LOAD_FUNCTION(mod_opus_load)
 	}
 
 	/* 16 khz */
-	samples = 160;
+	/* samples_per_packet counts the 48 kHz RTP clock, not the codec rate (as G.722 counts its 8 kHz clock) */
+	samples = 480;
 	bytes = 320;
 	mss = 10000;
 	rate = 16000;
@@ -1584,7 +1585,8 @@ SWITCH_MODULE_LOAD_FUNCTION(mod_opus_load)
 	}
 
 	/* 8 khz */
-	samples = 80;
+	/* 48 kHz RTP clock samples, as for 16 khz */
+	samples = 480;
 	bytes = 160;
 	mss = 10000;
 	rate = 8000;
