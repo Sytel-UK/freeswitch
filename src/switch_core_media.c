@@ -5646,8 +5646,15 @@ SWITCH_DECLARE(uint8_t) switch_core_media_negotiate_sdp(switch_core_session_t *s
 					near_match = near_matches[j].imp;
 					near_map = near_matches[j].map;
 
-					switch_snprintf(tmp, sizeof(tmp), "%s@%uh@%ui%dc", near_match->iananame, near_rate ? near_rate : near_match->samples_per_second,
-									codec_ms, near_match->number_of_channels);
+					if (!strcasecmp(near_match->iananame, "opus")) {
+						/* Keep the configured packet time and implementation on Opus re-negotiation. */
+						switch_snprintf(tmp, sizeof(tmp), "%s@%uh@%ui@%uc", near_match->iananame,
+										near_match->actual_samples_per_second, near_match->microseconds_per_packet / 1000,
+										near_match->number_of_channels);
+					} else {
+						switch_snprintf(tmp, sizeof(tmp), "%s@%uh@%ui%dc", near_match->iananame, near_rate ? near_rate : near_match->samples_per_second,
+										codec_ms, near_match->number_of_channels);
+					}
 
 					prefs[0] = tmp;
 					num = switch_loadable_module_get_codecs_sorted(search, fmtp, 1, prefs, 1);
@@ -5727,7 +5734,8 @@ SWITCH_DECLARE(uint8_t) switch_core_media_negotiate_sdp(switch_core_session_t *s
 						} else {
 							pmap->adv_channels = 2; /* IKR ???*/
 						}
-						if (!zstr((char *) mmap->rm_fmtp) && switch_stristr("stereo=1", (char *) mmap->rm_fmtp)) {
+						/* A peer preference must not override the selected mono implementation. */
+						if (mimp->number_of_channels > 1 && !zstr((char *) mmap->rm_fmtp) && switch_stristr("stereo=1", (char *) mmap->rm_fmtp)) {
 							uint32_t allow_channels = switch_core_max_audio_channels(0);
 							if (!allow_channels || allow_channels >= 2) { /*default*/
 								pmap->channels = 2;
@@ -13534,7 +13542,14 @@ static void add_audio_codec(sdp_rtpmap_t *map, const switch_codec_implementation
 		}
 	}
 
-	if (map->rm_rate) {
+	if (!strcasecmp(imp->iananame, "opus")) {
+		/* The SDP clock and channel count are fixed for Opus. Inherit the local implementation. */
+		switch_snprintf(ratestr, sizeof(ratestr), "@%uh", imp->actual_samples_per_second);
+		switch_snprintf(bitstr, sizeof(bitstr), "@%uc", imp->number_of_channels);
+		codec_ms = imp->microseconds_per_packet / 1000;
+		map_channels = 1;
+		map_bit_rate = 0;
+	} else if (map->rm_rate) {
 		switch_snprintf(ratestr, sizeof(ratestr), "@%uh", (unsigned int) map->rm_rate);
 	}
 
