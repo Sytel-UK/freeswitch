@@ -37,6 +37,7 @@ switch_ulp_recover2
 switch_ulp_recover3
 switch_ulp_recover4
 switch_timer
+switch_timer_shared
 switch_utils
 switch_vad
 switch_vpx
