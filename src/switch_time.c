@@ -865,9 +865,11 @@ static switch_status_t timer_next(switch_timer_t *timer)
 
 
 
-	/* sync up timer if it's not been called for a while otherwise it will return instantly several times until it catches up */
+	/* A caller two or more ticks late takes the ticks it missed and returns at once, like a timerfd read of several
+	   expirations. Leaving the reference on the current tick would make it wait for one more. */
 	if (delta < -1) {
-		private_info->reference = (switch_size_t)(timer->tick = TIMER_MATRIX[timer->interval].tick);
+		timer->tick = TIMER_MATRIX[timer->interval].tick;
+		private_info->reference = (switch_size_t)timer->tick - 1;
 	}
 	timer_step(timer);
 
